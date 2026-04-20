@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ottimo — Maatregelenbibliotheek Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', 'Helvetica Neue', sans-serif; background: #F0F2F5; color: #1a1a2e; }
+  .header { background: #0B1F3F; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 16px rgba(11,31,63,0.3); flex-wrap: wrap; gap: 10px; }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .header-left .dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .header-left .name { color: #fff; font-size: 20px; font-weight: 700; }
+  .header-left .sub { color: rgba(255,255,255,0.4); font-size: 14px; margin-left: 4px; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .tabs { display: flex; gap: 4px; }
+  .tab { padding: 8px 18px; border-radius: 6px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.75); transition: all 0.15s; }
+  .tab.active { background: #fff; color: #0B1F3F; }
+  .lang-switcher { display: flex; gap: 2px; }
+  .lang-btn { padding: 5px 10px; border-radius: 4px; border: 1.5px solid rgba(255,255,255,0.2); font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; background: transparent; color: rgba(255,255,255,0.5); transition: all 0.15s; text-transform: uppercase; }
+  .lang-btn.active { border-color: rgba(255,255,255,0.8); color: #fff; background: rgba(255,255,255,0.15); }
+  .toolbar { padding: 16px 32px 0; display: flex; align-items: center; gap: 12px; }
+  .toolbar label { font-size: 13px; font-weight: 600; color: #555; }
+  .toolbar input { padding: 6px 12px; border-radius: 6px; border: 1px solid #d0d5dd; font-size: 14px; font-family: inherit; width: 240px; }
+  .btn-reset { margin-left: auto; padding: 6px 16px; border-radius: 6px; border: 1.5px solid #e2e5ea; background: #fff; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; color: #d33; }
+  .input-view { padding: 16px 32px 40px; }
+  .cat-block { margin-bottom: 20px; }
+  .cat-header { color: #fff; padding: 10px 18px; border-radius: 8px 8px 0 0; font-size: 14px; font-weight: 700; }
+  .cat-body { background: #fff; border-radius: 0 0 8px 8px; border: 1px solid #e2e5ea; border-top: none; }
+  .measure-row { display: flex; align-items: center; gap: 10px; padding: 8px 18px; font-size: 13px; border-bottom: 1px solid #f0f1f3; }
+  .measure-row:last-child { border-bottom: none; }
+  .measure-row .code { font-weight: 600; color: #888; min-width: 32px; font-size: 12px; }
+  .measure-row .label { flex: 1; color: #333; }
+  .measure-row .btns { display: flex; gap: 4px; }
+  .status-btn { padding: 4px 12px; border-radius: 5px; font-size: 11px; font-weight: 600; font-family: inherit; cursor: pointer; border: 1.5px solid #d0d5dd; background: #fff; color: #999; transition: all 0.12s; }
+  .status-btn.on-impl { border-color: #16a34a; background: #dcfce7; color: #16a34a; }
+  .status-btn.on-plan { border-color: #d97706; background: #fef3c7; color: #d97706; }
+  .status-btn.on-oppo { border-color: #2563eb; background: #dbeafe; color: #2563eb; }
+  .output-view { padding: 24px 32px 40px; }
+  .output-card { background: #fff; border-radius: 12px; padding: 36px 44px; max-width: 1200px; margin: 0 auto; box-shadow: 0 1px 8px rgba(0,0,0,0.06); }
+  .title-bar { display: flex; align-items: flex-start; margin-bottom: 8px; }
+  .title-bar .accent { width: 5px; min-height: 36px; background: #0B1F3F; border-radius: 3px; margin-right: 14px; flex-shrink: 0; margin-top: 4px; }
+  .title-bar h2 { font-size: 26px; font-weight: 700; color: #0B1F3F; line-height: 1.2; }
+  .output-subtitle { font-size: 13px; color: #666; margin-bottom: 24px; margin-left: 19px; }
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+  .section-label.green { color: #16a34a; } .section-label.orange { color: #d97706; } .section-label.blue { color: #2563eb; }
+  .tag-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 28px; }
+  .tag { border-radius: 8px; padding: 8px 14px; }
+  .tag.green { background: #f0fdf4; border: 1.5px solid #86efac; } .tag.orange { background: #fffbeb; border: 1.5px solid #fcd34d; } .tag.blue { background: #eff6ff; border: 1.5px solid #93c5fd; }
+  .tag-title { font-size: 10px; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.03em; }
+  .tag-title.green { color: #16a34a; } .tag-title.orange { color: #d97706; } .tag-title.blue { color: #2563eb; }
+  .tag-desc { font-size: 12px; line-height: 1.45; outline: none; cursor: text; min-height: 17px; word-break: break-word; }
+  .tag-desc.green { color: #15803d; } .tag-desc.orange { color: #92400e; } .tag-desc.blue { color: #1e40af; }
+  .empty-msg { color: #999; font-size: 14px; text-align: center; padding: 40px; }
+  .ottimo-footer { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #f0f1f3; }
+  .ottimo-footer .dot { width: 12px; height: 12px; border-radius: 50%; background: #0B1F3F; }
+  .ottimo-footer span { font-size: 16px; font-weight: 700; color: #0B1F3F; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="dot"></div>
+    <span class="name">Ottimo</span>
+    <span class="sub" id="header-sub"></span>
+  </div>
+  <div class="header-right">
+    <div class="lang-switcher">
+      <button class="lang-btn active" onclick="setLang('nl')">NL</button>
+      <button class="lang-btn" onclick="setLang('it')">IT</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-view="input" onclick="switchView('input')"><span id="tab-input"></span></button>
+      <button class="tab" data-view="output1" onclick="switchView('output1')"><span id="tab-output1"></span></button>
+      <button class="tab" data-view="output2" onclick="switchView('output2')"><span id="tab-output2"></span></button>
+    </div>
+  </div>
+</div>
+
+<div id="view-input">
+  <div class="toolbar">
+    <label id="lbl-client"></label>
+    <input id="client-name" value="Klant" oninput="updateOutputTitles()">
+    <button class="btn-reset" id="btn-reset" onclick="resetAll()"></button>
+  </div>
+  <div class="input-view" id="input-list"></div>
+</div>
+
+<div id="view-output1" class="hidden">
+  <div class="output-view">
+    <div class="output-card">
+      <div class="title-bar"><div class="accent"></div><h2 id="title-output1"></h2></div>
+      <p class="output-subtitle" id="subtitle-output1"></p>
+      <div id="output1-implemented"></div>
+      <div id="output1-planned"></div>
+      <div class="ottimo-footer"><div class="dot"></div><span>Ottimo</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="view-output2" class="hidden">
+  <div class="output-view">
+    <div class="output-card">
+      <div class="title-bar"><div class="accent"></div><h2 id="title-output2"></h2></div>
+      <p class="output-subtitle" id="subtitle-output2"></p>
+      <div id="output2-opportunities"></div>
+      <div class="ottimo-footer"><div class="dot"></div><span>Ottimo</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   UI TRANSLATIONS
+   ═══════════════════════════════════════════ */
+const UI = {
+  nl: {
+    headerSub: "Maatregelenbibliotheek Generator",
+    tabInput: "✎ Invoer",
+    tabOutput1: "● Huidige stand",
+    tabOutput2: "◆ Kansen",
+    lblClient: "Klantnaam:",
+    btnReset: "↺ Reset alles",
+    btnImpl: "Actief",
+    btnPlan: "Gepland",
+    btnOppo: "Kans",
+    titleOutput1: "Huidige maatregelen",
+    subtitleOutput1: "Overzicht van actieve en geplande mobiliteitsmaatregelen",
+    titleOutput2: "Kansen voor",
+    subtitleOutput2: "Maatregelen met hoog potentieel die nog niet zijn ingezet",
+    sectionImpl: "● Actieve maatregelen",
+    sectionPlan: "◐ Geplande maatregelen",
+    sectionOppo: "◆ Maatregelen met hoog potentieel",
+    emptyImpl: "Geen maatregelen geselecteerd. Ga terug naar Invoer.",
+    emptyOppo: "Geen kansen geselecteerd. Ga terug naar Invoer.",
+    defaultClient: "Klant",
+  },
+  it: {
+    headerSub: "Generatore Libreria Misure",
+    tabInput: "✎ Inserimento",
+    tabOutput1: "● Stato attuale",
+    tabOutput2: "◆ Opportunità",
+    lblClient: "Nome cliente:",
+    btnReset: "↺ Resetta tutto",
+    btnImpl: "Attivo",
+    btnPlan: "Pianificato",
+    btnOppo: "Opportunità",
+    titleOutput1: "Misure attuali",
+    subtitleOutput1: "Panoramica delle misure di mobilità attive e pianificate",
+    titleOutput2: "Opportunità per",
+    subtitleOutput2: "Misure ad alto potenziale non ancora implementate",
+    sectionImpl: "● Misure attive",
+    sectionPlan: "◐ Misure pianificate",
+    sectionOppo: "◆ Misure ad alto potenziale",
+    emptyImpl: "Nessuna misura selezionata. Torna a Inserimento.",
+    emptyOppo: "Nessuna opportunità selezionata. Torna a Inserimento.",
+    defaultClient: "Cliente",
+  },
+  en: {
+    headerSub: "Measures Library Generator",
+    tabInput: "✎ Input",
+    tabOutput1: "● Current status",
+    tabOutput2: "◆ Opportunities",
+    lblClient: "Client name:",
+    btnReset: "↺ Reset all",
+    btnImpl: "Active",
+    btnPlan: "Planned",
+    btnOppo: "Opportunity",
+    titleOutput1: "Current measures",
+    subtitleOutput1: "Overview of active and planned mobility measures",
+    titleOutput2: "Opportunities for",
+    subtitleOutput2: "High-potential measures not yet implemented",
+    sectionImpl: "● Active measures",
+    sectionPlan: "◐ Planned measures",
+    sectionOppo: "◆ High-potential measures",
+    emptyImpl: "No measures selected. Go back to Input.",
+    emptyOppo: "No opportunities selected. Go back to Input.",
+    defaultClient: "Client",
+  }
+};
+
+/* ═══════════════════════════════════════════
+   MEASURES DATA — 3 languages
+   ═══════════════════════════════════════════ */
+const CATEGORIES = [
+  { id:"cv", color:"#0B1F3F",
+    name:{ nl:"Collectief vervoer", it:"Trasporto collettivo", en:"Collective transport" },
+    measures:[
+      {id:"m01", name:{nl:"Bedrijfsbus / pendeldienst",it:"Navetta aziendale",en:"Company shuttle service"}, desc:{nl:"Pendeldienst tussen OV-knooppunt en werklocatie",it:"Servizio navetta tra nodo trasporti e sede di lavoro",en:"Shuttle between transit hub and work location"}},
+      {id:"m02", name:{nl:"Carpooling-platform",it:"Piattaforma carpooling",en:"Carpooling platform"}, desc:{nl:"Digitaal platform om ritten te delen",it:"Piattaforma digitale per condividere i viaggi",en:"Digital platform for ride sharing"}},
+      {id:"m03", name:{nl:"Deelauto (bedrijfspool)",it:"Auto condivisa (pool aziendale)",en:"Shared car (company pool)"}, desc:{nl:"Gedeelde auto's voor zakelijk en woon-werkverkeer",it:"Auto condivise per viaggi aziendali e casa-lavoro",en:"Shared cars for business and commute trips"}},
+      {id:"m04", name:{nl:"MaaS-integratie",it:"Integrazione MaaS",en:"MaaS integration"}, desc:{nl:"Mobility as a Service in één app",it:"Mobility as a Service in un'unica app",en:"Mobility as a Service in one app"}},
+      {id:"m05", name:{nl:"Taxipool bij onregelmatige diensten",it:"Taxi condiviso per turni irregolari",en:"Shared taxi for irregular shifts"}, desc:{nl:"Gedeelde taxi voor onregelmatige werktijden",it:"Taxi condiviso per orari di lavoro irregolari",en:"Shared taxi for irregular work schedules"}},
+    ]},
+  { id:"ap", color:"#1A3A5C",
+    name:{ nl:"Auto & parkeren", it:"Auto & parcheggio", en:"Car & parking" },
+    measures:[
+      {id:"m06", name:{nl:"Parkeerregulering / betaald parkeren",it:"Regolamentazione parcheggio / parcheggio a pagamento",en:"Parking regulation / paid parking"}, desc:{nl:"Betaald parkeren om autogebruik te ontmoedigen",it:"Parcheggio a pagamento per disincentivare l'uso dell'auto",en:"Paid parking to discourage car use"}},
+      {id:"m07", name:{nl:"Afbouw parkeerplaatsen",it:"Riduzione posti auto",en:"Parking space reduction"}, desc:{nl:"Geleidelijke reductie van parkeeraanbod",it:"Riduzione graduale dell'offerta di parcheggio",en:"Gradual reduction of parking supply"}},
+      {id:"m08", name:{nl:"Laadinfrastructuur voor EV's",it:"Infrastruttura di ricarica per EV",en:"EV charging infrastructure"}, desc:{nl:"Laadpalen op de werklocatie",it:"Colonnine di ricarica presso la sede di lavoro",en:"Charging stations at the work location"}},
+      {id:"m09", name:{nl:"Voorkeursparkeren carpoolers",it:"Parcheggio preferenziale carpooler",en:"Priority parking for carpoolers"}, desc:{nl:"Beste plekken gereserveerd voor carpoolers",it:"Posti migliori riservati ai carpooler",en:"Best spots reserved for carpoolers"}},
+      {id:"m10", name:{nl:"Kilometervergoeding differentiëren",it:"Differenziare rimborso chilometrico",en:"Differentiate mileage allowance"}, desc:{nl:"Hogere vergoeding voor duurzaam vervoer",it:"Rimborso maggiore per trasporto sostenibile",en:"Higher allowance for sustainable transport"}},
+      {id:"m11", name:{nl:"Autoloze dag / -week campagne",it:"Campagna giornata/settimana senza auto",en:"Car-free day/week campaign"}, desc:{nl:"Campagne om autovrij reizen te stimuleren",it:"Campagna per incentivare gli spostamenti senza auto",en:"Campaign to encourage car-free travel"}},
+      {id:"m12", name:{nl:"Leasebeperkingen vergroenen",it:"Rendere più green le policy di leasing",en:"Green leasing restrictions"}, desc:{nl:"Leasebeleid richting zero-emissie voertuigen",it:"Policy di leasing orientata a veicoli a zero emissioni",en:"Lease policy towards zero-emission vehicles"}},
+      {id:"m13", name:{nl:"Ondersteuning rijloze medewerkers",it:"Supporto per dipendenti senza patente",en:"Support for non-driving employees"}, desc:{nl:"Vervoersoplossingen voor niet-rijders",it:"Soluzioni di trasporto per chi non guida",en:"Transport solutions for non-drivers"}},
+    ]},
+  { id:"ov", color:"#0D4F6B",
+    name:{ nl:"Openbaar vervoer", it:"Trasporto pubblico", en:"Public transport" },
+    measures:[
+      {id:"m14", name:{nl:"OV-kosten vergoeden",it:"Rimborso costi trasporto pubblico",en:"Public transport cost reimbursement"}, desc:{nl:"Volledige of gedeeltelijke OV-vergoeding",it:"Rimborso totale o parziale del trasporto pubblico",en:"Full or partial public transport reimbursement"}},
+      {id:"m15", name:{nl:"Centraal OV-abonnementsbeheer",it:"Gestione centralizzata abbonamenti TPL",en:"Central PT subscription management"}, desc:{nl:"Centraal beheer van alle OV-abonnementen",it:"Gestione centralizzata di tutti gli abbonamenti TPL",en:"Central management of all PT subscriptions"}},
+      {id:"m16", name:{nl:"OV-bonus bij aantoonbaar gebruik",it:"Bonus TPL per uso dimostrabile",en:"PT bonus for proven usage"}, desc:{nl:"Extra beloning bij bewezen OV-gebruik",it:"Bonus aggiuntivo per uso dimostrabile del TPL",en:"Extra reward for demonstrated PT use"}},
+      {id:"m17", name:{nl:"OV-verbinding lobbyen",it:"Fare lobby per collegamenti TPL",en:"Lobby for PT connections"}, desc:{nl:"Actief pleiten voor betere OV-verbindingen",it:"Promuovere attivamente migliori collegamenti TPL",en:"Actively advocate for better PT connections"}},
+      {id:"m18", name:{nl:"Eerste/laatste mijl faciliteren",it:"Facilitare primo/ultimo miglio",en:"First/last mile facilitation"}, desc:{nl:"Deelfiets of shuttle van/naar OV-halte",it:"Bici condivisa o navetta da/per fermata TPL",en:"Shared bike or shuttle to/from PT stop"}},
+      {id:"m19", name:{nl:"Realtime OV-informatie op locatie",it:"Info TPL in tempo reale in sede",en:"Real-time PT info on location"}, desc:{nl:"Live vertrekschermen op de werklocatie",it:"Schermi con partenze in tempo reale in sede",en:"Live departure screens at the work location"}},
+      {id:"m20", name:{nl:"Treinpendel / groepsabonnement",it:"Pendolarismo treno / abbonamento di gruppo",en:"Train commute / group subscription"}, desc:{nl:"Groepskorting voor treinpendelaars",it:"Sconto di gruppo per pendolari del treno",en:"Group discount for train commuters"}},
+    ]},
+  { id:"fa", color:"#2E6B8A",
+    name:{ nl:"Fiets & actief", it:"Bicicletta & mobilità attiva", en:"Cycling & active mobility" },
+    measures:[
+      {id:"m21", name:{nl:"Fietsenstalling (beveiligd)",it:"Parcheggio bici (custodito)",en:"Bicycle parking (secured)"}, desc:{nl:"Overdekte en beveiligde fietsenstalling",it:"Parcheggio bici coperto e custodito",en:"Covered and secured bicycle parking"}},
+      {id:"m22", name:{nl:"Kleed- en doucheruimtes",it:"Spogliatoi e docce",en:"Changing rooms and showers"}, desc:{nl:"Kleed- en douchemogelijkheid op kantoor",it:"Spogliatoi e docce disponibili in ufficio",en:"Changing and shower facilities at the office"}},
+      {id:"m23", name:{nl:"Km-vergoeding voor fietsers",it:"Rimborso chilometrico per ciclisti",en:"Mileage allowance for cyclists"}, desc:{nl:"Kilometervergoeding voor fietsende medewerkers",it:"Rimborso chilometrico per dipendenti ciclisti",en:"Mileage reimbursement for cycling employees"}},
+      {id:"m24", name:{nl:"Bijdrage aanschaf (e-)fiets",it:"Contributo acquisto (e-)bici",en:"(E-)bike purchase contribution"}, desc:{nl:"Financiële bijdrage voor (e-)fietsaanschaf",it:"Contributo finanziario per l'acquisto di (e-)bici",en:"Financial contribution for (e-)bike purchase"}},
+      {id:"m25", name:{nl:"Bedrijfsfietspool",it:"Pool bici aziendale",en:"Company bike pool"}, desc:{nl:"Gedeelde (e-)fietsen voor medewerkers",it:"(E-)bici condivise per i dipendenti",en:"Shared (e-)bikes for employees"}},
+      {id:"m26", name:{nl:"Fiets-naar-werk campagne",it:"Campagna bici-al-lavoro",en:"Cycle-to-work campaign"}, desc:{nl:"Campagne om fietsen naar werk te stimuleren",it:"Campagna per incentivare l'uso della bici per il lavoro",en:"Campaign to encourage cycling to work"}},
+      {id:"m27", name:{nl:"Fietsenmaker op locatie",it:"Meccanico bici in sede",en:"Bike mechanic on site"}, desc:{nl:"Periodieke fietsenmaker op de werklocatie",it:"Meccanico bici periodico presso la sede di lavoro",en:"Periodic bike mechanic at the work location"}},
+      {id:"m28", name:{nl:"Loopvergoeding / wandel-incentive",it:"Incentivo per camminare",en:"Walking incentive"}, desc:{nl:"Vergoeding of beloning voor wandelaars",it:"Rimborso o premio per chi va a piedi",en:"Allowance or reward for walkers"}},
+      {id:"m29", name:{nl:"Fietsrouteplanner en begeleiding",it:"Pianificatore percorsi bici e guida",en:"Bike route planner and guidance"}, desc:{nl:"Persoonlijk fietsrouteadvies voor medewerkers",it:"Consulenza personalizzata sui percorsi ciclabili",en:"Personal cycling route advice for employees"}},
+      {id:"m30", name:{nl:"E-bike leaseregeling",it:"Leasing e-bike",en:"E-bike lease scheme"}, desc:{nl:"Voordelig e-bike leasen via de werkgever",it:"Leasing e-bike vantaggioso tramite il datore di lavoro",en:"Affordable e-bike leasing through the employer"}},
+    ]},
+  { id:"tf", color:"#1B5E7A",
+    name:{ nl:"Thuiswerken & flex", it:"Smart working & flessibilità", en:"Remote work & flexibility" },
+    measures:[
+      {id:"m31", name:{nl:"Structureel thuiswerken",it:"Smart working strutturale",en:"Structural remote work"}, desc:{nl:"Vaste thuiswerkdagen in het beleid",it:"Giorni fissi di smart working nella policy",en:"Fixed remote work days in the policy"}},
+      {id:"m32", name:{nl:"Thuiswerkvergoeding",it:"Indennità smart working",en:"Remote work allowance"}, desc:{nl:"Dagelijkse vergoeding voor thuiswerken",it:"Indennità giornaliera per lo smart working",en:"Daily allowance for remote work"}},
+      {id:"m33", name:{nl:"Flexibele werktijden",it:"Orari di lavoro flessibili",en:"Flexible working hours"}, desc:{nl:"Werktijden aanpassen om spits te mijden",it:"Adattare gli orari per evitare le ore di punta",en:"Adjust working hours to avoid rush hour"}},
+      {id:"m34", name:{nl:"Satellietkantoren",it:"Uffici satellite",en:"Satellite offices"}, desc:{nl:"Werkplekken dichter bij huis van medewerkers",it:"Postazioni di lavoro più vicine a casa dei dipendenti",en:"Workspaces closer to employees' homes"}},
+      {id:"m35", name:{nl:"Flexplekken / clean desk",it:"Postazioni flessibili / clean desk",en:"Hot desking / clean desk"}, desc:{nl:"Dynamische werkplektoewijzing op kantoor",it:"Assegnazione dinamica delle postazioni in ufficio",en:"Dynamic desk allocation at the office"}},
+      {id:"m36", name:{nl:"Comprimeren werkweek (4-dagenweek)",it:"Settimana compressa (4 giorni)",en:"Compressed work week (4-day week)"}, desc:{nl:"Dezelfde uren in minder werkdagen",it:"Stesse ore in meno giorni lavorativi",en:"Same hours in fewer working days"}},
+      {id:"m37", name:{nl:"Video-overleg i.p.v. zakenreis",it:"Videoconferenza invece di viaggio",en:"Video call instead of business trip"}, desc:{nl:"Virtueel vergaderen als alternatief voor reizen",it:"Riunioni virtuali come alternativa ai viaggi",en:"Virtual meetings as an alternative to travel"}},
+    ]},
+  { id:"fp", color:"#3A5A7C",
+    name:{ nl:"Financiële prikkels", it:"Incentivi finanziari", en:"Financial incentives" },
+    measures:[
+      {id:"m38", name:{nl:"Mobiliteitsbudget",it:"Budget di mobilità",en:"Mobility budget"}, desc:{nl:"Vrij besteedbaar budget voor duurzaam vervoer",it:"Budget liberamente spendibile per trasporto sostenibile",en:"Freely spendable budget for sustainable transport"}},
+      {id:"m39", name:{nl:"Cafetariamodel",it:"Modello cafeteria / welfare",en:"Cafeteria model"}, desc:{nl:"Vervoerskeuze via flexibele arbeidsvoorwaarden",it:"Scelta trasporto tramite benefit flessibili",en:"Transport choice via flexible benefits"}},
+      {id:"m40", name:{nl:"No-car bonus",it:"Bonus rinuncia auto",en:"No-car bonus"}, desc:{nl:"Jaarlijkse bonus bij afzien van auto",it:"Bonus annuale per chi rinuncia all'auto",en:"Annual bonus for giving up the car"}},
+      {id:"m41", name:{nl:"Vergoeding naar duurzaamheid",it:"Rimborso in base alla sostenibilità",en:"Sustainability-based reimbursement"}, desc:{nl:"Hogere vergoeding naarmate vervoer groener is",it:"Rimborso maggiore quanto più il trasporto è green",en:"Higher reimbursement for greener transport"}},
+      {id:"m42", name:{nl:"Beloningssysteem modal shift",it:"Sistema premiante modal shift",en:"Modal shift reward system"}, desc:{nl:"Punten of rewards bij overstap naar duurzaam",it:"Punti o premi per il passaggio al trasporto sostenibile",en:"Points or rewards for switching to sustainable transport"}},
+      {id:"m43", name:{nl:"Subsidies en fiscale regelingen",it:"Sussidi e agevolazioni fiscali",en:"Subsidies and tax schemes"}, desc:{nl:"Optimaal gebruik van beschikbare subsidies",it:"Utilizzo ottimale dei sussidi disponibili",en:"Optimal use of available subsidies"}},
+    ]},
+  { id:"gc", color:"#2C4A6E",
+    name:{ nl:"Gedrag & communicatie", it:"Comportamento & comunicazione", en:"Behaviour & communication" },
+    measures:[
+      {id:"m44", name:{nl:"Mobiliteitsenquête",it:"Indagine sulla mobilità",en:"Mobility survey"}, desc:{nl:"Jaarlijks reisgedrag in kaart brengen",it:"Mappare annualmente il comportamento di viaggio",en:"Annually map travel behaviour"}},
+      {id:"m45", name:{nl:"Onboardingprogramma mobiliteit",it:"Programma onboarding mobilità",en:"Mobility onboarding programme"}, desc:{nl:"Mobiliteitsinfo voor nieuwe medewerkers",it:"Informazioni sulla mobilità per i nuovi dipendenti",en:"Mobility info for new employees"}},
+      {id:"m46", name:{nl:"Mobility manager aanstellen",it:"Nominare un mobility manager",en:"Appoint a mobility manager"}, desc:{nl:"Dedicated aanspreekpunt voor mobiliteit",it:"Punto di riferimento dedicato per la mobilità",en:"Dedicated point of contact for mobility"}},
+      {id:"m47", name:{nl:"Verkeersveiligheidstraining",it:"Formazione sulla sicurezza stradale",en:"Road safety training"}, desc:{nl:"Training gericht op veilig verkeersgedrag",it:"Formazione per un comportamento stradale sicuro",en:"Training focused on safe traffic behaviour"}},
+      {id:"m48", name:{nl:"Gamification en uitdagingen",it:"Gamification e sfide",en:"Gamification and challenges"}, desc:{nl:"Spelenderwijs duurzaam reisgedrag stimuleren",it:"Stimolare comportamenti sostenibili in modo ludico",en:"Playfully encourage sustainable travel behaviour"}},
+      {id:"m49", name:{nl:"Interne ambassadeurs",it:"Ambasciatori interni",en:"Internal ambassadors"}, desc:{nl:"Collega's als voorbeelden voor modal shift",it:"Colleghi come esempi per il modal shift",en:"Colleagues as role models for modal shift"}},
+      {id:"m50", name:{nl:"Communicatiecampagne modal shift",it:"Campagna comunicazione modal shift",en:"Modal shift communication campaign"}, desc:{nl:"Interne campagne voor bewustwording",it:"Campagna interna di sensibilizzazione",en:"Internal awareness campaign"}},
+      {id:"m51", name:{nl:"Rittenregistratie / mobiliteitsdagboek",it:"Registro viaggi / diario mobilità",en:"Trip registration / mobility diary"}, desc:{nl:"Inzicht in eigen reispatronen",it:"Visibilità sui propri pattern di viaggio",en:"Insight into personal travel patterns"}},
+    ]},
+  { id:"if", color:"#17587A",
+    name:{ nl:"Infrastructuur & faciliteiten", it:"Infrastruttura & servizi", en:"Infrastructure & facilities" },
+    measures:[
+      {id:"m52", name:{nl:"Fietsroutes en verlichting",it:"Percorsi ciclabili e illuminazione",en:"Bike routes and lighting"}, desc:{nl:"Veilige en verlichte fietsroutes naar kantoor",it:"Percorsi ciclabili sicuri e illuminati verso l'ufficio",en:"Safe and lit bike routes to the office"}},
+      {id:"m53", name:{nl:"Fietsherstelstation op locatie",it:"Stazione riparazione bici in sede",en:"Bike repair station on site"}, desc:{nl:"Zelfservice fietsreparatiepunt op locatie",it:"Punto riparazione bici self-service in sede",en:"Self-service bike repair point on site"}},
+      {id:"m54", name:{nl:"Bagagekluizen voor fietsers",it:"Armadietti per ciclisti",en:"Lockers for cyclists"}, desc:{nl:"Veilige opslag voor helmen en tassen",it:"Deposito sicuro per caschi e borse",en:"Secure storage for helmets and bags"}},
+      {id:"m55", name:{nl:"OV-halte verbeteren",it:"Migliorare la fermata TPL",en:"Improve PT stop"}, desc:{nl:"Lobby voor betere halte-voorzieningen",it:"Promuovere migliori servizi alla fermata",en:"Lobby for better stop facilities"}},
+      {id:"m56", name:{nl:"P+R voor carpoolers",it:"P+R per carpooler",en:"P+R for carpoolers"}, desc:{nl:"Park & Ride faciliteit voor carpoolers",it:"Struttura Park & Ride per carpooler",en:"Park & Ride facility for carpoolers"}},
+      {id:"m57", name:{nl:"Laadpalen voor e-bikes",it:"Colonnine ricarica e-bike",en:"E-bike charging points"}, desc:{nl:"Oplaadmogelijkheid voor e-bikes op locatie",it:"Possibilità di ricarica e-bike in sede",en:"E-bike charging option on site"}},
+      {id:"m58", name:{nl:"Toegankelijkheid minder-validen",it:"Accessibilità disabili",en:"Accessibility for disabled"}, desc:{nl:"Vervoersoplossingen voor minder-validen",it:"Soluzioni di trasporto per persone con disabilità",en:"Transport solutions for people with disabilities"}},
+    ]},
+  { id:"bp", color:"#0F3254",
+    name:{ nl:"Beleid & proces", it:"Policy & processo", en:"Policy & process" },
+    measures:[
+      {id:"m59", name:{nl:"Mobiliteitsplan jaarlijks maken",it:"Scrivere un PSCL ogni anno",en:"Create annual mobility plan"}, desc:{nl:"Jaarlijks mobiliteitsplan opstellen en indienen",it:"Redigere e presentare il PSCL annualmente",en:"Draft and submit annual mobility plan"}},
+      {id:"m60", name:{nl:"Monitoringprogramma en KPI-rapportage",it:"Programma di monitoraggio e reportistica KPI",en:"Monitoring programme and KPI reporting"}, desc:{nl:"Continue monitoring van mobiliteits-KPI's",it:"Monitoraggio continuo dei KPI di mobilità",en:"Continuous monitoring of mobility KPIs"}},
+      {id:"m61", name:{nl:"Samenwerking buurtbedrijven (MUSA)",it:"Collaborazione con aziende vicine (MUSA)",en:"Collaboration with neighbouring companies"}, desc:{nl:"Gezamenlijk mobiliteitsbeleid met buren",it:"Policy di mobilità condivisa con le aziende vicine",en:"Joint mobility policy with neighbours"}},
+      {id:"m62", name:{nl:"Mobiliteitsbeleid in CAO/arbeidsvoorwaarden",it:"Policy mobilità nel CCNL/condizioni di lavoro",en:"Mobility policy in labour agreements"}, desc:{nl:"Mobiliteit verankeren in arbeidsvoorwaarden",it:"Integrare la mobilità nelle condizioni di lavoro",en:"Embed mobility in employment conditions"}},
+      {id:"m63", name:{nl:"Mobiliteitsplatform implementeren",it:"Implementare piattaforma di mobilità",en:"Implement mobility platform"}, desc:{nl:"Centraal platform voor mobiliteitsbeheer",it:"Piattaforma centrale per la gestione della mobilità",en:"Central platform for mobility management"}},
+      {id:"m64", name:{nl:"Medewerkers betrekken bij maatregelen",it:"Coinvolgere i dipendenti nelle misure",en:"Involve employees in measures"}, desc:{nl:"Participatie bij ontwikkeling mobiliteitsbeleid",it:"Partecipazione allo sviluppo della policy di mobilità",en:"Participation in mobility policy development"}},
+      {id:"m65", name:{nl:"Locatiekeuze en vestigingsbeleid",it:"Scelta della sede e politica di localizzazione",en:"Location choice and settlement policy"}, desc:{nl:"Vestigingslocatie kiezen op bereikbaarheid",it:"Scegliere la sede in base all'accessibilità",en:"Choose location based on accessibility"}},
+    ]},
+];
+
+/* ═══════════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════════ */
+let lang = 'nl';
+const state = {};
+CATEGORIES.forEach(cat => cat.measures.forEach(m => {
+  state[m.id] = {
+    implemented: false, planned: false, opportunity: false,
+    descImpl: { nl: m.desc.nl, it: m.desc.it, en: m.desc.en },
+    descOppo: { nl: m.desc.nl, it: m.desc.it, en: m.desc.en },
+    defaultDesc: { nl: m.desc.nl, it: m.desc.it, en: m.desc.en },
+  };
+}));
+
+/* ═══════════════════════════════════════════
+   LANGUAGE
+   ═══════════════════════════════════════════ */
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent.trim().toLowerCase() === l));
+  applyUI();
+  buildInputView();
+  // re-apply toggle states
+  for (const id in state) {
+    const btns = document.querySelectorAll(`.status-btn[data-id="${id}"]`);
+    btns.forEach(b => {
+      const s = b.dataset.status;
+      const cls = s === 'implemented' ? 'on-impl' : s === 'planned' ? 'on-plan' : 'on-oppo';
+      b.classList.toggle(cls, state[id][s]);
+    });
+  }
+  updateCounts();
+  // refresh output if visible
+  if (!document.getElementById('view-output1').classList.contains('hidden')) renderOutput1();
+  if (!document.getElementById('view-output2').classList.contains('hidden')) renderOutput2();
+}
+
+function applyUI() {
+  const t = UI[lang];
+  document.getElementById('header-sub').textContent = t.headerSub;
+  document.getElementById('tab-input').textContent = t.tabInput;
+  document.getElementById('lbl-client').textContent = t.lblClient;
+  document.getElementById('btn-reset').textContent = t.btnReset;
+  document.getElementById('subtitle-output1').textContent = t.subtitleOutput1;
+  document.getElementById('subtitle-output2').textContent = t.subtitleOutput2;
+  updateOutputTitles();
+  updateCounts();
+}
+
+function updateOutputTitles() {
+  const t = UI[lang];
+  const name = document.getElementById('client-name').value || t.defaultClient;
+  document.getElementById('title-output1').textContent = t.titleOutput1 + ' ' + name;
+  document.getElementById('title-output2').textContent = t.titleOutput2 + ' ' + name;
+}
+
+function updateCounts() {
+  const t = UI[lang];
+  let impl = 0, plan = 0, oppo = 0;
+  for (const id in state) { if (state[id].implemented) impl++; if (state[id].planned) plan++; if (state[id].opportunity) oppo++; }
+  document.getElementById('tab-output1').textContent = t.tabOutput1 + ` (${impl+plan})`;
+  document.getElementById('tab-output2').textContent = t.tabOutput2 + ` (${oppo})`;
+}
+
+/* ═══════════════════════════════════════════
+   INPUT VIEW
+   ═══════════════════════════════════════════ */
+function buildInputView() {
+  const t = UI[lang];
+  const container = document.getElementById('input-list');
+  container.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const block = document.createElement('div');
+    block.className = 'cat-block';
+    block.innerHTML = `<div class="cat-header" style="background:${cat.color}">${cat.name[lang]}</div><div class="cat-body"></div>`;
+    container.appendChild(block);
+    const body = block.querySelector('.cat-body');
+    cat.measures.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'measure-row';
+      row.innerHTML = `
+        <span class="code">${m.id}</span>
+        <span class="label">${m.name[lang]}</span>
+        <div class="btns">
+          <button class="status-btn" data-id="${m.id}" data-status="implemented" onclick="toggleStatus(this)">${t.btnImpl}</button>
+          <button class="status-btn" data-id="${m.id}" data-status="planned" onclick="toggleStatus(this)">${t.btnPlan}</button>
+          <button class="status-btn" data-id="${m.id}" data-status="opportunity" onclick="toggleStatus(this)">${t.btnOppo}</button>
+        </div>`;
+      body.appendChild(row);
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════
+   TOGGLE
+   ═══════════════════════════════════════════ */
+function toggleStatus(btn) {
+  const id = btn.dataset.id;
+  const status = btn.dataset.status;
+  state[id][status] = !state[id][status];
+  const cls = status === 'implemented' ? 'on-impl' : status === 'planned' ? 'on-plan' : 'on-oppo';
+  btn.classList.toggle(cls, state[id][status]);
+  updateCounts();
+}
+
+/* ═══════════════════════════════════════════
+   VIEW SWITCHING
+   ═══════════════════════════════════════════ */
+function switchView(view) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.getElementById('view-input').classList.toggle('hidden', view !== 'input');
+  document.getElementById('view-output1').classList.toggle('hidden', view !== 'output1');
+  document.getElementById('view-output2').classList.toggle('hidden', view !== 'output2');
+  if (view === 'output1') renderOutput1();
+  if (view === 'output2') renderOutput2();
+}
+
+/* ═══════════════════════════════════════════
+   TAG GRID
+   ═══════════════════════════════════════════ */
+function renderTagGrid(items, colorClass, descField) {
+  const t = UI[lang];
+  const emptyMsg = descField === 'descOppo' ? t.emptyOppo : t.emptyImpl;
+  if (items.length === 0) return `<p class="empty-msg">${emptyMsg}</p>`;
+  let html = '<div class="tag-grid">';
+  items.forEach(m => {
+    const s = state[m.id];
+    html += `<div class="tag ${colorClass}">
+      <div class="tag-title ${colorClass}">${m.id.toUpperCase()} — ${m.name[lang]}</div>
+      <div class="tag-desc ${colorClass}" contenteditable="true" data-id="${m.id}" data-field="${descField}" onblur="saveDesc(this)">${s[descField][lang]}</div>
+    </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function saveDesc(el) {
+  state[el.dataset.id][el.dataset.field][lang] = el.innerText;
+}
+
+/* ═══════════════════════════════════════════
+   RENDER OUTPUTS
+   ═══════════════════════════════════════════ */
+function renderOutput1() {
+  const t = UI[lang];
+  const impl = [], plan = [];
+  CATEGORIES.forEach(cat => cat.measures.forEach(m => {
+    if (state[m.id].implemented) impl.push(m);
+    if (state[m.id].planned) plan.push(m);
+  }));
+  const c1 = document.getElementById('output1-implemented');
+  const c2 = document.getElementById('output1-planned');
+  if (impl.length === 0 && plan.length === 0) {
+    c1.innerHTML = `<p class="empty-msg">${t.emptyImpl}</p>`;
+    c2.innerHTML = '';
+    return;
+  }
+  c1.innerHTML = impl.length > 0 ? `<div class="section-label green">${t.sectionImpl}</div>${renderTagGrid(impl,'green','descImpl')}` : '';
+  c2.innerHTML = plan.length > 0 ? `<div class="section-label orange">${t.sectionPlan}</div>${renderTagGrid(plan,'orange','descImpl')}` : '';
+}
+
+function renderOutput2() {
+  const t = UI[lang];
+  const oppo = [];
+  CATEGORIES.forEach(cat => cat.measures.forEach(m => { if (state[m.id].opportunity) oppo.push(m); }));
+  const c = document.getElementById('output2-opportunities');
+  if (oppo.length === 0) { c.innerHTML = `<p class="empty-msg">${t.emptyOppo}</p>`; return; }
+  c.innerHTML = `<div class="section-label blue">${t.sectionOppo}</div>${renderTagGrid(oppo,'blue','descOppo')}`;
+}
+
+/* ═══════════════════════════════════════════
+   RESET
+   ═══════════════════════════════════════════ */
+function resetAll() {
+  const t = UI[lang];
+  for (const id in state) {
+    state[id].implemented = false;
+    state[id].planned = false;
+    state[id].opportunity = false;
+    state[id].descImpl = { nl: state[id].defaultDesc.nl, it: state[id].defaultDesc.it, en: state[id].defaultDesc.en };
+    state[id].descOppo = { nl: state[id].defaultDesc.nl, it: state[id].defaultDesc.it, en: state[id].defaultDesc.en };
+  }
+  document.getElementById('client-name').value = t.defaultClient;
+  document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('on-impl','on-plan','on-oppo'));
+  updateOutputTitles();
+  updateCounts();
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════ */
+buildInputView();
+applyUI();
+</script>
+</body>
+</html>
